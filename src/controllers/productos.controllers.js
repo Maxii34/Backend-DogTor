@@ -74,20 +74,30 @@ export const obtenerTurno = async (req, res) => {
 export const turnosPaginados = async (req, res) => {
   try {
     console.log(req.query);
-    const page = req.query.page || 1;
-    const limit = req.query.limit || 10;
-    const skip = (page - 1) * limit;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    if (page < 1 || limit < 1) {
+      return res
+        .status(400)
+        .json({ message: "Parámetros de página inválidos" });
+    }
+
+    const maxLimit = Math.min(limit, 50);
+    const skip = (page - 1) * maxLimit;
 
     const [turnosSolt, totalTurnos] = await Promise.all([
-      Turnos.find().skip(skip).limit(limit),
+      Turnos.find().skip(skip).limit(maxLimit),
       Turnos.countDocuments(),
     ]);
+
+    const totalPaginas = Math.ceil(totalTurnos / maxLimit);
 
     res.status(200).json({
       turnos: turnosSolt,
       paginaActual: page,
       totalTurnos,
-      cantidadPaginas: Math.ceil(totalTurnos / limit),
+      cantidadPaginas: totalPaginas,
     });
   } catch (error) {
     console.log(error);

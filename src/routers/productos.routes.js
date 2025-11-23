@@ -18,7 +18,7 @@ router.route("/")
 .post([validarToken,validarTurnos], crearTurno)
 .get(listarTurnos);
 router.route("/paginacion")
-.get(turnosPaginados);
+.get(validarToken, turnosPaginados);
 router.route("/:id")
   .delete([validarToken, validacionIDTurnos], borrarTurno)
   .put([validarToken, validacionIDTurnos, validarTurnos], turnoEditado)
