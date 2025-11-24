@@ -4,10 +4,10 @@ export const crearTurno = async (req, res) => {
   try {
     const nuevoTurno = new Turnos(req.body);
     const turnoGuardado = await nuevoTurno.save();
-    
+
     res.status(201).json({
       message: "Turno creado exitosamente",
-      turno: turnoGuardado 
+      turno: turnoGuardado,
     });
   } catch (error) {
     console.error(error);
@@ -48,7 +48,7 @@ export const turnoEditado = async (req, res) => {
       { new: true }
     );
     if (!TurnoAdcualizado) {
-        res.status(404).json({ message: "El turno no fue encontrado" });
+      res.status(404).json({ message: "El turno no fue encontrado" });
     }
     res.status(200).json({ message: "El turno fue editado exitosamente" });
   } catch (error) {
@@ -58,15 +58,49 @@ export const turnoEditado = async (req, res) => {
 };
 
 export const obtenerTurno = async (req, res) => {
-    try {
-        console.log(req.params.id);
-        const turnoObtenido = await Turnos.findById(req.params.id);
-        if (!turnoObtenido) {
-            res.status(404).json({ message: "El turno no fue encontrado" });
-        }
-        res.status(200).json(turnoObtenido);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Error al obtener el turno" });
+  try {
+    console.log(req.params.id);
+    const turnoObtenido = await Turnos.findById(req.params.id);
+    if (!turnoObtenido) {
+      res.status(404).json({ message: "El turno no fue encontrado" });
     }
-}
+    res.status(200).json(turnoObtenido);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Error al obtener el turno" });
+  }
+};
+
+export const turnosPaginados = async (req, res) => {
+  try {
+    console.log(req.query);
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    if (page < 1 || limit < 1) {
+      return res
+        .status(400)
+        .json({ message: "Parámetros de página inválidos" });
+    }
+
+    const maxLimit = Math.min(limit, 50);
+    const skip = (page - 1) * maxLimit;
+
+    const [turnosSolt, totalTurnos] = await Promise.all([
+      Turnos.find().skip(skip).limit(maxLimit),
+      Turnos.countDocuments(),
+    ]);
+
+    const totalPaginas = Math.ceil(totalTurnos / maxLimit);
+
+    res.status(200).json({
+      turnos: turnosSolt,
+      paginaActual: page,
+      totalTurnos,
+      cantidadPaginas: totalPaginas,
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Error al obtener los turnos paginados" });
+  }
+};
